@@ -22,7 +22,7 @@ ifeq ($(USE_TV_BUILD), true)
 $(call inherit-product, device/google/atv/products/atv_base.mk)
 
 TARGET_ATV_FORCE_1080_SCALING := false
-$(call inherit-product, vendor/lineage/config/common_tv.mk)
+$(call inherit-product, vendor/bliss/config/common_tv.mk)
 $(call inherit-product,$(LOCAL_PATH)/../device.mk)
 
 
@@ -39,14 +39,14 @@ PRODUCT_PACKAGES += \
 endif
 
 # Inherit some common Lineage stuff.
-$(call inherit-product, vendor/lineage/config/common_full_tablet.mk)
+$(call inherit-product, vendor/bliss/config/common_full_tablet.mk)
 
 # Include from Android-x86 device
 BOARD_IS_ZENITH_BUILD :=true
 $(call inherit-product,$(LOCAL_PATH)/device.mk)
 
 # Overrides
-PRODUCT_NAME := lineage_x86_64_tablet
+PRODUCT_NAME := bliss_x86_64_tablet
 PRODUCT_BRAND := Android-x86
 PRODUCT_DEVICE := x86_64_tablet
 PRODUCT_MODEL := Generic Android-x86_64

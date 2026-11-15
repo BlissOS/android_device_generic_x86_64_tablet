@@ -15,9 +15,9 @@
 #
 
 PRODUCT_MAKEFILES := \
-    $(LOCAL_DIR)/lineage_x86_64_tablet.mk
+    $(LOCAL_DIR)/bliss_x86_64_tablet.mk
 
 COMMON_LUNCH_CHOICES := \
-    lineage_x86_64_tablet-user \
-    lineage_x86_64_tablet-userdebug \
-    lineage_x86_64_tablet-eng
+    bliss_x86_64_tablet-user \
+    bliss_x86_64_tablet-userdebug \
+    bliss_x86_64_tablet-eng

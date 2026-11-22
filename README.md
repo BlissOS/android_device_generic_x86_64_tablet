@@ -8,6 +8,7 @@ Mesa configure runs host `rustc` / `cbindgen` from `~/.cargo/bin` (see `glodroid
 
 - `can't find crate for std` / `x86_64-linux-android target may not be installed`
 - `Program 'cbindgen' not found or not executable` (`src/nouveau/nil/meson.build`)
+- `mesa_clc: error while loading shared libraries: libxml2.so.2` (Ubuntu 26.04+)
 
 ### Install / verify
 
@@ -44,7 +45,16 @@ Required for this product:
 
 Also keep standard Mesa host packages available (`meson`, `glslang-tools`, `pkg-config`, etc.); see the platform manifest `README.mkdn` for the full apt list.
 
+### Ubuntu 26.04+ and `libxml2.so.2`
+
+Ubuntu 26.04 ships `libxml2.so.16` only. The `prebuilts/mesa-build-deps` `mesa_clc` binary still links LLVM against `libxml2.so.2`. Stage Noble compat libs into the prebuilt lib dir (no `sudo`):
+
+```bash
+prebuilts/mesa-build-deps/install-ubuntu26-compat-libs.sh
+```
+
 ### Related scripts
 
 - `download_toolchain.sh` — optional AOSP clang/rust prebuilts for kernel builds
 - `build/tasks/kernel.mk` — `USE_LOCAL_RUSTUP=true` switches kernel Rust to `~/.cargo/bin`
+- `prebuilts/mesa-build-deps/install-ubuntu26-compat-libs.sh` — `libxml2.so.2` + `libicu74` for Ubuntu 26.04 hosts

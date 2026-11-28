@@ -15,6 +15,7 @@ blissify --ota --ota-uri='https://example.com/ota/{device}/{variant}/' x86_64_ta
 
 - This codename is on the blissify x86 allowlist: if `BLISS_BUILDTYPE` is unset, blissify exports `OFFICIAL`. Keeping OFFICIAL through the make key gate requires `vendor/bliss-priv` (private; sync via `.repo/local_manifests/bliss-priv.xml`).
 - Omit `--ota-uri` to leave `bliss.updater.uri` unset so BlissUpdater keeps its built-in `downloads.blissroms.org` URL. Boot cmdline `SET_CUSTOM_OTA_URI=…` (see `init.sh`) can still override at runtime.
+- **Release ISOs are vanilla.** Do not ship `-g` / gapps images. Users flash an x86_64 MindTheGapps zip from [BlissOS/vendor_gapps releases](https://github.com/BlissOS/vendor_gapps/releases) in recovery. `blissify -g` remains for local/dev only.
 
 ## Host dependencies for Mesa (AOSPEXT)
 

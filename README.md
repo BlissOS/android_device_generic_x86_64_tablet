@@ -2,6 +2,20 @@
 
 Device tree for BlissOS x86_64 tablet products built with Mesa via GloDroid AOSPEXT.
 
+## Building with blissify
+
+Lunch choices use the Bliss release config token (`cp2a`), e.g. `bliss_x86_64_tablet-cp2a-userdebug`.
+
+```bash
+source build/envsetup.sh
+blissify x86_64_tablet                 # iso_img → images/<name>/
+blissify --ota x86_64_tablet           # iso_img + Bliss OTA zip packaging
+blissify --ota --ota-uri='https://example.com/ota/{device}/{variant}/' x86_64_tablet
+```
+
+- This codename is on the blissify x86 allowlist: if `BLISS_BUILDTYPE` is unset, blissify exports `OFFICIAL`. Keeping OFFICIAL through the make key gate requires `vendor/bliss-priv` (private; sync via `.repo/local_manifests/bliss-priv.xml`).
+- Omit `--ota-uri` to leave `bliss.updater.uri` unset so BlissUpdater keeps its built-in `downloads.blissroms.org` URL. Boot cmdline `SET_CUSTOM_OTA_URI=…` (see `init.sh`) can still override at runtime.
+
 ## Host dependencies for Mesa (AOSPEXT)
 
 Mesa configure runs host `rustc` / `cbindgen` from `~/.cargo/bin` (see `glodroid/aospext`). Missing tools show up as:

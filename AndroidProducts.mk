@@ -18,6 +18,6 @@ PRODUCT_MAKEFILES := \
     $(LOCAL_DIR)/bliss_x86_64_tablet.mk
 
 COMMON_LUNCH_CHOICES := \
-    bliss_x86_64_tablet-user \
-    bliss_x86_64_tablet-userdebug \
-    bliss_x86_64_tablet-eng
+    bliss_x86_64_tablet-cp2a-user \
+    bliss_x86_64_tablet-cp2a-userdebug \
+    bliss_x86_64_tablet-cp2a-eng

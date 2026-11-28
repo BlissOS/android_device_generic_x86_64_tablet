@@ -1,0 +1,19 @@
+Bliss OS device/generic/x86_64_tablet
+Copyright (C) 2024-2026 Navotpala Tech (Bliss Co-Labs Inc.)
+Licensed under the GNU Affero General Public License v3.0 (LICENSE) or a commercial license
+(LICENSE_COMMERCIAL). See LICENSING.md.
+
+This product includes material from the Android Open Source Project
+(https://source.android.com) and Android-x86, licensed under the Apache License, Version 2.0:
+
+  - Generic x86_64 tablet board, product, and init scaffolding derived from Android-x86 /
+    AOSP device trees. Those files remain under the Apache License, Version 2.0,
+    Copyright (C) The Android Open Source Project and The Android-x86 Open Source Project;
+    Bliss-authored changes are under this tree's dual license.
+
+When this product inherits vendor/dual-shade and vendor/retro-style, those components are
+separately dual-licensed AGPL-3.0-only OR LicenseRef-Navotpala-Commercial; see their
+LICENSING.md and NOTICE files.
+
+A copy of the Apache License, Version 2.0 is available at
+https://www.apache.org/licenses/LICENSE-2.0

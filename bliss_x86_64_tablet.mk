@@ -45,6 +45,18 @@ $(call inherit-product, vendor/bliss/config/common_full_tablet.mk)
 BOARD_IS_ZENITH_BUILD :=true
 $(call inherit-product,$(LOCAL_PATH)/device.mk)
 
+# Dual Shade (flags + overlay) and retro-style (theme packs, tablet system bar, Glass).
+$(call inherit-product-if-exists, vendor/dual-shade/dual_shade.mk)
+RETRO_STYLE_TYPE := material
+RETRO_STYLE_LAYOUT := system_bar
+$(call inherit-product-if-exists, vendor/retro-style/retro_style.mk)
+
+# Cross-window / freeform Glass needs SurfaceFlinger background blur.
+PRODUCT_PROPERTY_OVERRIDES += \
+    ro.surface_flinger.supports_background_blur=1
+PRODUCT_DEFAULT_PROPERTY_OVERRIDES += \
+    ro.surface_flinger.supports_background_blur=1
+
 # Overrides
 PRODUCT_NAME := bliss_x86_64_tablet
 PRODUCT_BRAND := Android-x86

@@ -8,13 +8,16 @@ Lunch choices use the Bliss release config token (`cp2a`), e.g. `bliss_x86_64_ta
 
 ```bash
 source build/envsetup.sh
-blissify x86_64_tablet                 # iso_img → images/<name>/
-blissify --ota x86_64_tablet           # iso_img + Bliss OTA zip packaging
-blissify --ota --ota-uri='https://example.com/ota/{device}/{variant}/' x86_64_tablet
+blissify x86_64_tablet                              # iso_img → images/<name>/
+blissify --ota --codename=DesktopAlpha x86_64_tablet  # ISO + OTA + SF Updater JSON
+# x86_iso is an alias for x86_64_tablet
+blissify --ota --codename=DesktopAlpha x86_iso
 ```
 
 - This codename is on the blissify x86 allowlist: if `BLISS_BUILDTYPE` is unset, blissify exports `OFFICIAL`. Keeping OFFICIAL through the make key gate requires `vendor/bliss-priv` (private; sync via `.repo/local_manifests/bliss-priv.xml`).
-- Omit `--ota-uri` to leave `bliss.updater.uri` unset so BlissUpdater keeps its built-in `downloads.blissroms.org` URL. Boot cmdline `SET_CUSTOM_OTA_URI=…` (see `init.sh`) can still override at runtime.
+- `--ota` defaults `bliss.updater.uri` to blissos-x86 **and** blissos-dev SourceForge check URLs (`OTA/{channel}/{device}/{variant}/builds/download`). BlissUpdater tries each, logs misses, and fails gracefully. Override with `--ota-uri=…`.
+- `--codename=NAME` (alias `--ota-channel`) sets `ro.bliss.ota.channel`, the `{channel}` path token, and adds the name to the ISO/zip filename.
+- Boot cmdline `SET_CUSTOM_OTA_URI=…` (see `init.sh`) can still override at runtime.
 - **Release ISOs are vanilla.** Do not ship `-g` / gapps images. Users flash an x86_64 MindTheGapps zip from [BlissOS/vendor_gapps releases](https://github.com/BlissOS/vendor_gapps/releases) in recovery. `blissify -g` remains for local/dev only.
 
 ## Host dependencies for Mesa (AOSPEXT)

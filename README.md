@@ -15,7 +15,7 @@ blissify --ota --codename=DesktopAlpha x86_iso
 ```
 
 - This codename is on the blissify x86 allowlist: if `BLISS_BUILDTYPE` is unset, blissify exports `OFFICIAL`. Keeping OFFICIAL through the make key gate requires `vendor/bliss-priv` (private; sync via `.repo/local_manifests/bliss-priv.xml`).
-- `--ota` defaults `bliss.updater.uri` to blissos-x86 **and** blissos-dev SourceForge check URLs (`OTA/{channel}/{device}/{variant}/builds/download`). BlissUpdater tries each, logs misses, and fails gracefully. Override with `--ota-uri=…`.
+- `--ota` defaults `bliss.updater.uri` / `uri2` to blissos-x86 **and** blissos-dev SourceForge check URLs via `sf.net` (`OTA/{channel}/{device}/{variant}/builds/download`, ≤91 bytes each — Android prop limit). BlissUpdater merges and tries each, logs misses, and fails gracefully. Override with `--ota-uri=…` / `BLISS_UPDATER_URI_2`.
 - `--codename=NAME` (alias `--ota-channel`) sets `ro.bliss.ota.channel`, the `{channel}` path token, and adds the name to the ISO/zip filename.
 - Boot cmdline `SET_CUSTOM_OTA_URI=…` (see `init.sh`) can still override at runtime.
 - **Release ISOs are vanilla.** Do not ship `-g` / gapps images. Users flash an x86_64 MindTheGapps zip from [BlissOS/vendor_gapps releases](https://github.com/BlissOS/vendor_gapps/releases) in recovery. `blissify -g` remains for local/dev only.

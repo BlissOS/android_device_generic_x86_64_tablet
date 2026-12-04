@@ -51,6 +51,9 @@ RETRO_STYLE_TYPE := material
 RETRO_STYLE_LAYOUT := system_bar
 $(call inherit-product-if-exists, vendor/retro-style/retro_style.mk)
 
+# EthernetConfig (wired NIC settings UI + boot helper).
+$(call inherit-product-if-exists, packages/apps/EthernetConfig/ethernet_config.mk)
+
 # Cross-window / freeform Glass needs SurfaceFlinger background blur.
 PRODUCT_PROPERTY_OVERRIDES += \
     ro.surface_flinger.supports_background_blur=1

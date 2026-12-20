@@ -60,6 +60,17 @@ PRODUCT_PROPERTY_OVERRIDES += \
 PRODUCT_DEFAULT_PROPERTY_OVERRIDES += \
     ro.surface_flinger.supports_background_blur=1
 
+# Display hub / desktop topology. persist.bass.desktopui is the runtime gate;
+# androidboot.bass.desktopui is also on BOARD_KERNEL_CMDLINE for first boot.
+PRODUCT_PROPERTY_OVERRIDES += \
+    persist.bass.desktopui=1 \
+    persist.wm.debug.force_desktop_first_on_default_display_for_testing=true \
+    persist.wm.debug.desktop_mode_enforce_device_restrictions=false \
+    persist.wm.debug.desktop_experience_devopts=1 \
+    persist.wm.debug.show_home_behind_desktop=true \
+    persist.sys.display.enable_on_connect.external=true \
+    persist.sys.display.topology.second_position=right
+
 # Overrides
 PRODUCT_NAME := bliss_x86_64_tablet
 PRODUCT_BRAND := Android-x86

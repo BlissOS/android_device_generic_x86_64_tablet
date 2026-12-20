@@ -138,6 +138,14 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/ThirdPartySO:$(TARGET_COPY_OUT_VENDOR)/etc/misc/.ThirdPartySO \
     $(LOCAL_PATH)/seccomp/mediaswcodec.policy:$(TARGET_COPY_OUT_VENDOR)/etc/seccomp_policy/mediaswcodec.policy
 
+# Ctrl+Alt+Delete helper, Android consoles on VT 2-3, kernel messages on VT 1,
+# and primary-display unplug stay-awake handler.
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/vt_console/show_global_actions.sh:$(TARGET_COPY_OUT_VENDOR)/bin/show_global_actions.sh \
+    $(LOCAL_PATH)/vt_console/vt_consoles.rc:$(TARGET_COPY_OUT_SYSTEM_EXT)/etc/init/vt_consoles.rc \
+    $(LOCAL_PATH)/hwc_unplug.sh:$(TARGET_COPY_OUT_VENDOR)/bin/hwc_unplug.sh
+PRODUCT_PACKAGES += ax86_kmsg_to_tty1
+
 # Copy Misc Config Files
 PRODUCT_COPY_FILES += \
     $(foreach f,$(wildcard $(LOCAL_PATH)/idc/*.idc $(LOCAL_PATH)/keylayout/*.kl),$(f):$(subst $(LOCAL_PATH),system/usr,$(f)))
@@ -284,3 +292,6 @@ PRODUCT_VENDOR_PROPERTIES += drm.service.enabled=true
 PRODUCT_REQUIRES_INSECURE_EXECMEM_FOR_SWIFTSHADER := true
 
 $(call inherit-product-if-exists, hardware/x86power/x86power.mk)
+
+# Ax86 Logger (rolling logcat under /data/misc/logs; capture on by default).
+$(call inherit-product, $(LOCAL_PATH)/Ax86Logger/Ax86Logger.mk)

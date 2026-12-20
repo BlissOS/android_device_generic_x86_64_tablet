@@ -1,0 +1,8 @@
+# Text VTs (Ctrl+Alt+F1-F3) and primary reattach: drm_hwcomposer drops and takes back DRM
+# master and VT 7 on /dev/tty0 (gpu_device, already allowed), with /dev/console as a fallback.
+# init does the vtcon1/bind writes; the sysfs write is a best-effort direct unbind. The
+# composer asks init for them through vendor.hwc.drm.* properties.
+allow hal_graphics_composer_default console_device:chr_file rw_file_perms;
+allow hal_graphics_composer_default tty_device:chr_file rw_file_perms;
+allow hal_graphics_composer_default sysfs:file { open read write getattr };
+set_prop(hal_graphics_composer_default, vendor_graphics_hwcomposer_prop)

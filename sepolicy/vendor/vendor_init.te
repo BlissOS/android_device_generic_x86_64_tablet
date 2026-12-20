@@ -1,2 +1,7 @@
 # DHCP
 set_prop(vendor_init, vendor_recovery_ethernet_dhcp_prop)
+
+# Clear vendor.hwc.drm.* after handling unplug / VT reclaim.
+set_prop(vendor_init, vendor_graphics_hwcomposer_prop)
+get_prop(vendor_init, vendor_hwc_user_prop)
+set_prop(vendor_init, vendor_hwc_user_prop)

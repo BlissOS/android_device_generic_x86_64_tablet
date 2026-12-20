@@ -1,0 +1,14 @@
+# Ctrl+Alt+Delete -> Global Actions (vt_console/show_global_actions.sh).
+type vendor_global_actions, domain;
+type vendor_global_actions_exec, exec_type, vendor_file_type, file_type;
+
+init_daemon_domain(vendor_global_actions)
+
+allow vendor_global_actions shell_exec:file rx_file_perms;
+allow vendor_global_actions vendor_shell_exec:file rx_file_perms;
+allow vendor_global_actions toolbox_exec:file rx_file_perms;
+allow vendor_global_actions vendor_toolbox_exec:file rx_file_perms;
+
+allow vendor_global_actions tmpfs:file { create open read write getattr unlink };
+allow vendor_global_actions device:dir { write add_name remove_name search getattr };
+set_prop(vendor_global_actions, vendor_global_actions_prop)

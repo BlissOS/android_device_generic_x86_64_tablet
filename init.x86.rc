@@ -150,12 +150,72 @@ service tablet-mode /system/bin/tablet-mode
     oneshot
     seclabel u:r:inputflinger:s0
 
-service ctrl-alt-del /system/bin/input keyevent --longpress POWER
+# CAD: vendor helper (vendor_global_actions domain). Debounce + delayed longpress
+# POWER so modifiers are released (otherwise short-press POWER sleeps the panel).
+# Do not force seclabel init: that blocks the vendor_global_actions transition.
+service ctrl-alt-del /vendor/bin/show_global_actions.sh
     user root
+    group root system input
     disabled
     oneshot
     keycodes 97 100 111
-    seclabel u:r:init:s0
+
+service ctrl-alt-del-left /vendor/bin/show_global_actions.sh
+    user root
+    group root system input
+    disabled
+    oneshot
+    keycodes 29 56 111
+
+# After debounce, the helper sets this; init runs input (system_file).
+service global_actions_power /system/bin/input keyevent --longpress POWER
+    user root
+    group root
+    disabled
+    oneshot
+
+on property:vendor.x86.show_global_actions=1
+    setprop vendor.x86.show_global_actions 0
+    start global_actions_power
+
+# Text consoles (Ctrl+Alt+F1-F3). The composer owns VT 7 and cannot write the root-only
+# vtcon bind node, so init does. Unbind fbcon at boot and whenever VT 7 comes back.
+on early-boot
+    write /sys/class/vtconsole/vtcon1/bind 0
+
+on property:vendor.hwc.drm.reclaim_vt=1
+    write /sys/class/vtconsole/vtcon1/bind 0
+    setprop vendor.hwc.drm.reclaim_vt 0
+
+# The composer dropped DRM master because a text VT became active. Unbind first: writing 1 while
+# fbcon is already bound does nothing, and the rebind is what makes it take over and modeset the
+# CRTC that is now free.
+on property:vendor.hwc.drm.vt_text=1
+    write /sys/class/vtconsole/vtcon1/bind 0
+    write /sys/class/vtconsole/vtcon1/bind 1
+    setprop vendor.hwc.drm.vt_text 0
+
+# Primary entered retained headless: stay awake by default and wait for reconnect.
+# Hold kernel wake_lock from init so HDMI HPD can still wake from display-off.
+service hwc_display_suspend /vendor/bin/hwc_unplug.sh display_suspend
+    user root
+    group root system
+    oneshot
+    disabled
+
+on property:vendor.hwc.drm.display_suspended=1
+    write /sys/power/wake_lock hwc_display_suspend
+    setprop vendor.hwc.drm.display_suspend_wakelock 1
+    start hwc_display_suspend
+
+service hwc_reattach_ui /vendor/bin/hwc_unplug.sh reattach_ui
+    user root
+    group root system graphics
+    oneshot
+    disabled
+
+on property:vendor.hwc.drm.reattach_ui=1
+    start hwc_reattach_ui
 
 service iptsd /vendor/bin/iptsd ${vendor.iptsd.device}
     user root

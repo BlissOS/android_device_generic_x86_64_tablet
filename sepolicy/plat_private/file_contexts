@@ -3,9 +3,14 @@
 /dev/tty0                    u:object_r:gpu_device:s0
 /(vendor|system/vendor)/lib{64}?/libgbm_mesa_wrapper.so     u:object_r:same_process_hal_file:s0
 /(vendor|system/vendor)/bin/hw/android\.hardware\.graphics\.allocator@4\.0-service\.minigbm_gbm_mesa        u:object_r:hal_graphics_allocator_default_exec:s0
+/(vendor|system/vendor)/bin/hw/android\.hardware\.graphics\.allocator-service\.minigbm_gbm_mesa             u:object_r:hal_graphics_allocator_default_exec:s0
+/(vendor|system/vendor)/bin/hw/android\.hardware\.graphics\.allocator-service\.minigbm                      u:object_r:hal_graphics_allocator_default_exec:s0
 /(vendor|system/vendor)/lib(64)?/libgallium_dri\.so							u:object_r:same_process_hal_file:s0
 /(vendor|system/vendor)/bin/hw/android\.hardware\.graphics\.composer@2\.1-service-clone              u:object_r:hal_graphics_composer_default_exec:s0
 
 # Files in rootfs
 /boot(/.*)?       u:object_r:bootdir_file:s0
 /boot/efi(/.*)?       u:object_r:esp_file:s0
+
+# Pins kernel messages to VT 1 at boot (see kmsg_to_tty1.te).
+/(system_ext|system/system_ext)/bin/ax86_kmsg_to_tty1   u:object_r:kmsg_to_tty1_exec:s0

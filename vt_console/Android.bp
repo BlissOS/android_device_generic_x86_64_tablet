@@ -1,0 +1,14 @@
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+// Started once at boot by vt_consoles.rc.
+cc_binary {
+    name: "ax86_kmsg_to_tty1",
+    srcs: ["kmsg_to_tty1.c"],
+    cflags: [
+        "-Wall",
+        "-Werror",
+    ],
+    system_ext_specific: true,
+}

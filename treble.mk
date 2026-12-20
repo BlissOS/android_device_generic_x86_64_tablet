@@ -10,7 +10,11 @@ PRODUCT_PACKAGES += \
     android.hardware.graphics.allocator@4.0-service.minigbm \
     android.hardware.graphics.allocator@4.0-service.minigbm_arcvm \
     android.hardware.graphics.allocator@4.0-service.minigbm_gbm_mesa \
-    android.hardware.graphics.allocator@4.0-service.minigbm_nouveau
+    android.hardware.graphics.allocator@4.0-service.minigbm_nouveau \
+    android.hardware.graphics.allocator-service.minigbm \
+    android.hardware.graphics.allocator-service.minigbm_gbm_mesa \
+    mapper.minigbm \
+    mapper.minigbm_gbm_mesa
 
 # HWComposer HAL
 PRODUCT_PACKAGES += \

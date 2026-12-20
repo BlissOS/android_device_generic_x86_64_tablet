@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<permissions>
+    <privapp-permissions package="com.ax86.logger">
+        <permission name="android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED"/>
+    </privapp-permissions>
+</permissions>

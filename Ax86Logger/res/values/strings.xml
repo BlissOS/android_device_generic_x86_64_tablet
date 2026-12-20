@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Ax86 Logger</string>
+    <string name="notification_title">Ax86 Logger</string>
+    <string name="notification_text">Capturing logcat to /data/misc/logs</string>
+    <string name="dump_title">Export logs to USB</string>
+</resources>

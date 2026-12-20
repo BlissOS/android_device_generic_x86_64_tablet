@@ -3,3 +3,21 @@ vendor.recovery.ethernet.dhcp.iface		u:object_r:vendor_recovery_ethernet_dhcp_pr
 
 # Net
 vendor.net.		u:object_r:vendor_net_prop:s0 exact string
+
+# Ctrl+Alt+Delete helper -> init: long-press POWER for Global Actions.
+vendor.x86.show_global_actions		u:object_r:vendor_global_actions_prop:s0
+
+# drm_hwcomposer -> init: unbind fbcon (vtcon1) before modeset when VT 7 comes back.
+vendor.hwc.drm.reclaim_vt		u:object_r:vendor_graphics_hwcomposer_prop:s0
+# drm_hwcomposer -> init: rebind fbcon after dropping DRM master for a text VT (Ctrl+Alt+F1-F3).
+vendor.hwc.drm.vt_text			u:object_r:vendor_graphics_hwcomposer_prop:s0
+# HWC -> init: state-preserving resume after primary reattach (no SF/zygote restart).
+vendor.hwc.drm.reattach_ui		u:object_r:vendor_graphics_hwcomposer_prop:s0
+# HWC -> init: pause apps like screen-off while primary is retained-headless.
+vendor.hwc.drm.display_suspended	u:object_r:vendor_graphics_hwcomposer_prop:s0
+# Init sticky: kernel wake_lock held across headless suspend.
+vendor.hwc.drm.display_suspend_wakelock	u:object_r:vendor_graphics_hwcomposer_prop:s0
+# Debug only: allow ctl.restart surfaceflinger on reattach (default unset/0).
+persist.vendor.hwc.drm.reattach_force_sf	u:object_r:vendor_hwc_user_prop:s0
+# 1/unset = keep running on primary unplug; 0 = sleep on unplug, wake on replug.
+persist.vendor.hwc.drm.headless_stay_awake	u:object_r:vendor_hwc_user_prop:s0

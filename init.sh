@@ -354,7 +354,7 @@ function init_hal_gralloc()
 	# we accidentally pick it. Search to see if the remains of simpledrm is still here 
 	# and put in another for loop and run until we get the correct result.
 	if [ -z "$GPU_OVERRIDE" ]; then
-		# Loop with a timeout (e.g., 20 attempts, 0.5s each = 10 seconds max)
+		# Loop with a timeout (e.g., 20 attempts, 1s each = 20 seconds max)
 		for attempt in $(seq 1 20); do
 			for i in $(seq 0 9); do
 				if [ -c "/dev/dri/card$i" ]; then
@@ -377,7 +377,7 @@ function init_hal_gralloc()
 					break 2
 				fi
 			done
-			sleep 0.5
+			sleep 1
 		done
 	fi
 
@@ -399,17 +399,26 @@ function init_hal_gralloc()
 			GRALLOC=${GRALLOC:-minigbm_gbm_mesa}
 			HWC=${HWC:-drm_minigbm}
 			;&
-		*i915)
-			I915_GPU_GEN=$(cat /sys/kernel/debug/dri/${GPU_OVERRIDE#card}/i915_capabilities 2>/dev/null |
-				grep -e 'gen' -e 'graphics version' |
-				awk '{print $NF}')
+		*i915|*xe)
+			# Intel iGPU: minigbm_gbm_mesa + celadon HWC is the validated path for
+			# VA-API DRM-prime Codec2 output (Widevine/Bitmovin). Cmdline
+			# GRALLOC=/HWC= still win via ${VAR:-default}.
+			if [[ "$GPU" == *i915* || "$GPU" == *xe* ]]; then
+				GRALLOC=${GRALLOC:-minigbm_gbm_mesa}
+				HWC=${HWC:-drm_minigbm_celadon}
+			fi
+			if [[ "$GPU" == *i915* ]]; then
+				I915_GPU_GEN=$(cat /sys/kernel/debug/dri/${GPU_OVERRIDE#card}/i915_capabilities 2>/dev/null |
+					grep -e 'gen' -e 'graphics version' |
+					awk '{print $NF}')
 
-			if [ "$I915_GPU_GEN" -lt 9 ]; then
-				set_property vendor.hwc.drm.avoid_using_alpha_bits_for_framebuffer 1
-				set_property vendor.hwc.drm.disable_planes 1
+				if [ -n "$I915_GPU_GEN" ] && [ "$I915_GPU_GEN" -lt 9 ]; then
+					set_property vendor.hwc.drm.avoid_using_alpha_bits_for_framebuffer 1
+					set_property vendor.hwc.drm.disable_planes 1
+				fi
 			fi
 			;&
-		*amdgpu|*vmwgfx*|*xe)
+		*amdgpu|*vmwgfx*)
 			GRALLOC=${GRALLOC:-minigbm}
 			HWC=${HWC:-drm_minigbm}
 			;&
@@ -454,6 +463,17 @@ function init_hal_gralloc()
 		set_property debug.ui.default_gralloc 2
 		start vendor.gralloc-2-0
 	fi
+
+	# AIDL IAllocator/default for Codec2 (c2.intel.* blocks without it).
+	# Runs beside HIDL @2.0/@4.0; only one AIDL instance may register.
+	case "$GRALLOC" in
+		minigbm_gbm_mesa)
+			start vendor.graphics.allocator-gbm_mesa
+			;;
+		minigbm)
+			start vendor.graphics.allocator
+			;;
+	esac
 
 	[ -n "$DEBUG" ] && set_property debug.egl.trace error
 }
@@ -543,6 +563,110 @@ function init_hal_hwcomposer()
 	fi
 }
 
+# First vainfo dump that works on any DRM node (empty string if none).
+function vainfo_first()
+{
+	command -v vainfo >/dev/null 2>&1 || return 1
+	local node out
+	for node in /dev/dri/renderD128 /dev/dri/renderD129 /dev/dri/card0 /dev/dri/card1; do
+		[ -e "$node" ] || continue
+		out=$(vainfo --display drm --device "$node" 2>/dev/null) || continue
+		[ -n "$out" ] || continue
+		echo "$out"
+		return 0
+	done
+	return 1
+}
+
+# True when vainfo lists an H264 encode entrypoint on any DRM node.
+# Used to pick debug.ffmpeg-codec2.encoder. Decode pixel format is separate.
+function ffmpeg_h264_vaapi_encode()
+{
+	local out
+	out=$(vainfo_first) || return 1
+	echo "$out" | grep -q 'VAProfileH264[^:]*:[[:space:]]*VAEntrypointEnc'
+}
+
+# Build debug.ffmpeg-codec2.hwcodecs from vainfo VLD profiles.
+# Tokens match ffmpeg-codec2 (H264, HEVC, VP80, VP90, AV10). Skip codecs the
+# GPU cannot accelerate so c2.ffmpeg falls back to software without a broken
+# VAAPI re-init (Skylake has no VP9/AV1; Jasper Lake has VP9 but not AV1).
+function ffmpeg_vaapi_hwcodecs_from_vainfo()
+{
+	local out hw=""
+	out=$(vainfo_first) || { echo ""; return 1; }
+	echo "$out" | grep -q 'VAProfileH264[^:]*:[[:space:]]*VAEntrypointVLD' && hw="${hw:+$hw,}H264"
+	echo "$out" | grep -q 'VAProfileHEVC[^:]*:[[:space:]]*VAEntrypointVLD' && hw="${hw:+$hw,}HEVC"
+	echo "$out" | grep -q 'VAProfileVP8[^:]*:[[:space:]]*VAEntrypointVLD' && hw="${hw:+$hw,}VP80"
+	echo "$out" | grep -q 'VAProfileVP9[^:]*:[[:space:]]*VAEntrypointVLD' && hw="${hw:+$hw,}VP90"
+	echo "$out" | grep -q 'VAProfileAV1[^:]*:[[:space:]]*VAEntrypointVLD' && hw="${hw:+$hw,}AV10"
+	echo "$hw"
+}
+
+# Keep only Intel C2 components whose codec has a matching VA entrypoint.
+# Intel advertises VP9/AV1 at rank 0 even when vainfo lacks them; MediaCodec
+# then never falls through to c2.ffmpeg. Filter mfx_c2_store.conf before start.
+function filter_intel_c2_store_for_vainfo()
+{
+	local src=/vendor/etc/mfx_c2_store.conf
+	local dst=/dev/mfx_c2_store.filtered.conf
+	local out line name keep
+	[ -f "$src" ] || return 1
+	out=$(vainfo_first) || return 1
+
+	: >"$dst"
+	while IFS= read -r line || [ -n "$line" ]; do
+		# Keep blank/comment lines; component lines are "name : module".
+		case "$line" in
+			""|\#*)
+				echo "$line" >>"$dst"
+				continue
+				;;
+		esac
+		name=$(echo "$line" | awk -F: '{gsub(/^[[:space:]]+|[[:space:]]+$/, "", $1); print $1}')
+		[ -n "$name" ] || continue
+		keep=0
+		case "$name" in
+			c2.intel.avc.decoder)
+				echo "$out" | grep -q 'VAProfileH264[^:]*:[[:space:]]*VAEntrypointVLD' && keep=1
+				;;
+			c2.intel.avc.encoder)
+				echo "$out" | grep -q 'VAProfileH264[^:]*:[[:space:]]*VAEntrypointEnc' && keep=1
+				;;
+			c2.intel.hevc.decoder)
+				echo "$out" | grep -q 'VAProfileHEVC[^:]*:[[:space:]]*VAEntrypointVLD' && keep=1
+				;;
+			c2.intel.hevc.encoder)
+				echo "$out" | grep -q 'VAProfileHEVC[^:]*:[[:space:]]*VAEntrypointEnc' && keep=1
+				;;
+			c2.intel.vp9.decoder)
+				echo "$out" | grep -q 'VAProfileVP9[^:]*:[[:space:]]*VAEntrypointVLD' && keep=1
+				;;
+			c2.intel.vp9.encoder)
+				echo "$out" | grep -q 'VAProfileVP9[^:]*:[[:space:]]*VAEntrypointEnc' && keep=1
+				;;
+			c2.intel.av1.decoder)
+				echo "$out" | grep -q 'VAProfileAV1[^:]*:[[:space:]]*VAEntrypointVLD' && keep=1
+				;;
+			c2.intel.mp2.decoder)
+				echo "$out" | grep -q 'VAProfileMPEG2[^:]*:[[:space:]]*VAEntrypointVLD' && keep=1
+				;;
+			*)
+				# Unknown entry — keep so we do not drop future codecs silently.
+				keep=1
+				;;
+		esac
+		[ "$keep" = 1 ] && echo "$line" >>"$dst"
+	done <"$src"
+
+	if mount --bind "$dst" "$src" 2>/dev/null; then
+		echo "init_hal_media: filtered mfx_c2_store.conf to VA-supported codecs"
+		return 0
+	fi
+	echo "init_hal_media: mfx_c2_store.conf bind-mount failed"
+	return 1
+}
+
 function init_hal_media()
 {
 
@@ -577,19 +701,134 @@ function init_hal_media()
 
 ## Handle which GPU driver will use which pixel format
 ## c2.ffmpeg can be able to switch now
+## Note: stagefright-plugins reads debug.ffmpeg-codec2.pixel_format (not persist).
+## Cmdline FFMPEG_CODEC2_PIXEL_FORMAT=... overrides the GPU/gralloc heuristic.
+	if [ -n "${FFMPEG_CODEC2_PIXEL_FORMAT}" ]; then
+		set_property debug.ffmpeg-codec2.pixel_format "$FFMPEG_CODEC2_PIXEL_FORMAT"
+	else
 	case "$GPU" in
 		*virtio_gpu|*virtio-pci|*nouveau|*radeon)
-			set_property persist.ffmpeg-codec2.pixel_format RGBX_8888
+			set_property debug.ffmpeg-codec2.pixel_format RGBX_8888
 			;;
-		*i915|*xe|*amdgpu)
-			if [ "$(getprop ro.hardware.gralloc)" != "minigbm" ]; then
-				set_property persist.ffmpeg-codec2.pixel_format RGBX_8888
+		*i915|*xe)
+			# iHD writes tiled decode output into the linear DRM-prime NV12 buffers,
+			# so YUV_420 zero-copy shows green / striped video. Seen on Gen9 i915,
+			# Gen12 i915 (Tiger Lake) and Xe2 on the xe driver (Lunar Lake). VPP to
+			# RGBX_8888 renders correctly on all of them.
+			set_property debug.ffmpeg-codec2.pixel_format RGBX_8888
+			;;
+		*amdgpu)
+			# minigbm*: YUV_420 zero-copy NV12 DRM-prime; Main10 can still select P010
+			# dynamically in stagefright-plugins. Other gralloc falls back to VPP RGBX.
+			case "$(getprop ro.hardware.gralloc)" in
+				minigbm|minigbm_gbm_mesa)
+					set_property debug.ffmpeg-codec2.pixel_format YUV_420
+					;;
+				*)
+					set_property debug.ffmpeg-codec2.pixel_format RGBX_8888
+					;;
+			esac
+			;;
+		*)
+			set_property debug.ffmpeg-codec2.pixel_format RGB_565
+			;;
+	esac
+	fi
+
+## Encoder backend for c2.ffmpeg.avc.encoder.
+## Cmdline FFMPEG_CODEC2_ENCODER=vaapi|software wins, same as pixel format.
+## i915 / xe / amdgpu use VA-API only when vainfo lists H264 encode.
+## virtio, nouveau, unknown, and FFMPEG_HWACCEL_DISABLE=1 stay on software.
+## Do not key this off the HWC name; $GPU is the initrd driver string.
+	if [ -n "$FFMPEG_CODEC2_ENCODER" ]; then
+		set_property debug.ffmpeg-codec2.encoder "$FFMPEG_CODEC2_ENCODER"
+	elif [ "$FFMPEG_HWACCEL_DISABLE" -ge "1" ]; then
+		set_property debug.ffmpeg-codec2.encoder software
+	else
+		case "$GPU" in
+			*i915|*xe|*amdgpu)
+				if ffmpeg_h264_vaapi_encode; then
+					set_property debug.ffmpeg-codec2.encoder vaapi
+				else
+					set_property debug.ffmpeg-codec2.encoder software
+				fi
+				;;
+			*)
+				set_property debug.ffmpeg-codec2.encoder software
+				;;
+		esac
+	fi
+
+## Limit ffmpeg VAAPI hwcodecs to profiles present in vainfo (unless overridden).
+## Cmdline: FFMPEG_CODEC2_HWCODECS=H264,HEVC,VP90
+	if [ -n "${FFMPEG_CODEC2_HWCODECS}" ]; then
+		set_property debug.ffmpeg-codec2.hwcodecs "$FFMPEG_CODEC2_HWCODECS"
+	elif [ "$FFMPEG_HWACCEL_DISABLE" -ge "1" ]; then
+		set_property debug.ffmpeg-codec2.hwcodecs ""
+	else
+		case "$GPU" in
+			*i915*|*xe*|*amdgpu*)
+				_ff_hw=$(ffmpeg_vaapi_hwcodecs_from_vainfo || true)
+				if [ -n "$_ff_hw" ]; then
+					set_property debug.ffmpeg-codec2.hwcodecs "$_ff_hw"
+					echo "init_hal_media: ffmpeg hwcodecs=$_ff_hw"
+				fi
+				unset _ff_hw
+				;;
+		esac
+	fi
+
+## Prefer ffmpeg Codec2 over Intel (cmdline PREFER_FFMPEG=1).
+## Bind-mounts media_codecs_prefer_ffmpeg.xml over media_codecs.xml so
+## MediaCodec ranks c2.ffmpeg.* first (XML rank attrs; Include order alone is
+## not enough — Intel traits default to rank 0). Intel stays listed as fallback.
+## Default (unset/0) keeps the Intel-first media_codecs.xml from the image.
+	codecs_xml=/vendor/etc/media_codecs.xml
+	codecs_ffmpeg=/vendor/etc/media_codecs_prefer_ffmpeg.xml
+	if [ "${PREFER_FFMPEG:-0}" = "1" ] && [ -f "$codecs_ffmpeg" ] && [ -f "$codecs_xml" ]; then
+		if mount --bind "$codecs_ffmpeg" "$codecs_xml" 2>/dev/null; then
+			set_property ro.vendor.media.prefer_ffmpeg 1
+			echo "init_hal_media: PREFER_FFMPEG=1 → ffmpeg-first media_codecs.xml"
+		else
+			echo "init_hal_media: PREFER_FFMPEG=1 but bind-mount failed"
+		fi
+	fi
+
+## Celadon Intel Codec2 + minigbm hwcodec modifiers (i915/xe).
+## Mesa GBM cannot create real NV12 Y_TILED; iHD still writes tiled decode into
+## the R8-spoofed linear backing (Gen9 and newer). Default y_tiled so gralloc
+## publishes Y_TILED plane layout + modifier and MediaSDK imports from_gralloc.
+## Cmdline: MINIGBM_HWCODEC_MODIFIER=linear|y_tiled|4_tiled|auto
+##          MEDIASDK_DRM_MODIFIER=from_gralloc|linear|y_tiled|4_tiled
+	case "$GPU" in
+		*i915*|*xe*)
+			if [ -n "${MINIGBM_HWCODEC_MODIFIER}" ]; then
+				set_property debug.minigbm.hwcodec_modifier "$MINIGBM_HWCODEC_MODIFIER"
 			else
-				set_property persist.ffmpeg-codec2.pixel_format YUV_420
+				set_property debug.minigbm.hwcodec_modifier y_tiled
+			fi
+			if [ -n "${MEDIASDK_DRM_MODIFIER}" ]; then
+				set_property debug.mediasdk.drm_modifier "$MEDIASDK_DRM_MODIFIER"
+			else
+				set_property debug.mediasdk.drm_modifier from_gralloc
+			fi
+			# Drop Intel C2 components the GPU cannot accelerate (before start).
+			filter_intel_c2_store_for_vainfo || true
+			;;
+	esac
+
+## Celadon Intel Codec2 service (MediaSDK_C2 / oneVPL).
+## Built for all x86 products; only start on i915/xe unless INTEL_C2=0|1 overrides.
+	case "$GPU" in
+		*i915*|*xe*)
+			if [ "${INTEL_C2:-1}" != "0" ]; then
+				start hardware-intel-media-c2-hal
 			fi
 			;;
 		*)
-			set_property persist.ffmpeg-codec2.pixel_format RGB_565
+			if [ "${INTEL_C2}" = "1" ]; then
+				start hardware-intel-media-c2-hal
+			fi
 			;;
 	esac
 
@@ -1063,6 +1302,9 @@ for c in `cat /proc/cmdline`; do
 						# Allow forcing battery charging status
 						# Off: 0  On: 1
 						dumpsys battery set ac "$SET_FAKE_CHARGING_STATUS"
+						;;
+					SET_RMB=*)
+						set_property persist.mouse.right_mouse_as_back "$SET_RMB"
 						;;
 					FORCE_DISABLE_NAVIGATION=*)
 						# Force disable navigation bar

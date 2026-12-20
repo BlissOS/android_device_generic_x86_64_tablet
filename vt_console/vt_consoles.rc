@@ -1,0 +1,27 @@
+# Android consoles on VT 2 and 3 (Ctrl+Alt+F2, Ctrl+Alt+F3). VT 1 is /dev/console when the boot
+# entry passes console=tty1, and system/core's `service console` serves it.
+# Always on, on every build type: like a Linux desktop, a recovery shell stays one key chord
+# away. init restarts each shell when it exits.
+service console_tty2 /system/bin/sh
+    class core
+    console tty2
+    user root
+    group root shell log readproc
+    seclabel u:r:shell:s0
+    setenv HOSTNAME console2
+
+service console_tty3 /system/bin/sh
+    class core
+    console tty3
+    user root
+    group root shell log readproc
+    seclabel u:r:shell:s0
+    setenv HOSTNAME console3
+
+# Kernel messages on VT 1 only, whatever the boot entry says.
+service ax86_kmsg_to_tty1 /system_ext/bin/ax86_kmsg_to_tty1
+    class core
+    oneshot
+    user root
+    group root
+    capabilities SYS_ADMIN

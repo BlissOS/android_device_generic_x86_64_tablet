@@ -1,2 +1,13 @@
 vendor_restricted_prop(vendor_net_prop)
 vendor_restricted_prop(vendor_recovery_ethernet_dhcp_prop)
+
+# Ctrl+Alt+Delete helper -> init: long-press POWER for Global Actions.
+vendor_internal_prop(vendor_global_actions_prop)
+
+# drm_hwcomposer -> init: fbcon unbind/rebind, headless unplug/reattach.
+# sepolicy/celadon/graphics/mesa/ defines the same type, but that directory is not on
+# BOARD_VENDOR_SEPOLICY_DIRS for this device.
+vendor_internal_prop(vendor_graphics_hwcomposer_prop)
+
+# Boot Config HWC toggles (persist.vendor.hwc.drm.headless_stay_awake / reattach_force_sf).
+vendor_restricted_prop(vendor_hwc_user_prop)

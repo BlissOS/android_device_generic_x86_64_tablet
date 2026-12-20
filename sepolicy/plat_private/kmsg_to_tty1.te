@@ -1,0 +1,12 @@
+# ax86_kmsg_to_tty1: one ioctl at boot that sends kernel messages to VT 1 only, so the other
+# consoles stay readable. TIOCL_SETKMSGREDIRECT is a TIOCLINUX subcode and needs CAP_SYS_ADMIN.
+type kmsg_to_tty1, domain, coredomain;
+type kmsg_to_tty1_exec, system_file_type, exec_type, file_type;
+
+init_daemon_domain(kmsg_to_tty1)
+
+allow kmsg_to_tty1 self:capability sys_admin;
+
+# /dev/tty0 is labelled gpu_device on this device.
+allow kmsg_to_tty1 gpu_device:chr_file { open read write ioctl };
+allowxperm kmsg_to_tty1 gpu_device:chr_file ioctl TIOCLINUX;

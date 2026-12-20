@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright (C) 2012 The Android Open Source Project
+
+     Licensed under the Apache License, Version 2.0 (the "License");
+     you may not use this file except in compliance with the License.
+     You may obtain a copy of the License at
+
+          http://www.apache.org/licenses/LICENSE-2.0
+
+     Unless required by applicable law or agreed to in writing, software
+     distributed under the License is distributed on an "AS IS" BASIS,
+     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+     See the License for the specific language governing permissions and
+     limitations under the License.
+-->
+
+<!--
+Same as media_codecs.xml but ranks ffmpeg Codec2 ahead of Intel Codec2
+(lower rank wins). Selected at boot with kernel cmdline PREFER_FFMPEG=1
+(init bind-mounts this file over media_codecs.xml). Include order alone is
+not enough — Intel C2 traits default to rank 0.
+-->
+
+<MediaCodecs>
+    <Settings>
+        <Setting name="max-video-encoder-input-buffers" value="12" />
+    </Settings>
+    <!-- Prefer ffmpeg (VA-API / software) over Intel MediaSDK C2. -->
+    <Include href="media_codecs_ffmpeg_c2.xml" />
+    <Include href="media_codecs_intel_c2_video.xml" />
+    <Include href="media_codecs_c2.xml" />
+    <Decoders>
+        <MediaCodec name="c2.ffmpeg.h264.decoder" type="video/avc" update="true" rank="100" />
+        <MediaCodec name="c2.ffmpeg.hevc.decoder" type="video/hevc" update="true" rank="100" />
+        <MediaCodec name="c2.ffmpeg.vp9.decoder" type="video/x-vnd.on2.vp9" update="true" rank="100" />
+        <MediaCodec name="c2.ffmpeg.vp8.decoder" type="video/x-vnd.on2.vp8" update="true" rank="100" />
+        <MediaCodec name="c2.ffmpeg.av1.decoder" type="video/av01" update="true" rank="100" />
+        <MediaCodec name="c2.ffmpeg.mpeg2.decoder" type="video/mpeg2" update="true" rank="100" />
+        <MediaCodec name="c2.intel.avc.decoder" type="video/avc" update="true" rank="512" />
+        <MediaCodec name="c2.intel.hevc.decoder" type="video/hevc" update="true" rank="512" />
+        <MediaCodec name="c2.intel.vp9.decoder" type="video/x-vnd.on2.vp9" update="true" rank="512" />
+        <MediaCodec name="c2.intel.mp2.decoder" type="video/mpeg2" update="true" rank="512" />
+        <MediaCodec name="c2.intel.av1.decoder" type="video/av01" update="true" rank="512" />
+    </Decoders>
+    <Encoders>
+        <MediaCodec name="c2.ffmpeg.avc.encoder" type="video/avc" update="true" rank="100" />
+        <MediaCodec name="c2.intel.avc.encoder" type="video/avc" update="true" rank="512" />
+        <MediaCodec name="c2.intel.hevc.encoder" type="video/hevc" update="true" rank="512" />
+        <MediaCodec name="c2.intel.vp9.encoder" type="video/x-vnd.on2.vp9" update="true" rank="512" />
+    </Encoders>
+</MediaCodecs>

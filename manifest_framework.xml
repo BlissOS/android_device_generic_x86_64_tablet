@@ -31,7 +31,8 @@
         <version>1</version>
         <interface>
             <name>IComponentStore</name>
-            <instance>ffmpeg</instance>        
+            <instance>ffmpeg</instance>
+            <instance>default</instance>
         </interface>
     </hal>
 </compatibility-matrix>

@@ -86,6 +86,8 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/ppp/ip-down:$(TARGET_COPY_OUT_SYSTEM)/etc/ppp/ip-down \
     $(LOCAL_PATH)/ppp/peers/gprs:$(TARGET_COPY_OUT_SYSTEM)/etc/ppp/peers/gprs \
     $(LOCAL_PATH)/media_codecs.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_codecs.xml \
+    $(LOCAL_PATH)/media_codecs.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_codecs_prefer_intel.xml \
+    $(LOCAL_PATH)/media_codecs_prefer_ffmpeg.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_codecs_prefer_ffmpeg.xml \
     $(LOCAL_PATH)/media_profiles.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_profiles_V1_0.xml \
     $(LOCAL_PATH)/fstab.internal.x86:$(TARGET_COPY_OUT_SYSTEM)/vendor/etc/fstab.internal.x86 \
     frameworks/av/media/libstagefright/data/media_codecs_google_c2.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_codecs_google_c2.xml \
@@ -295,3 +297,6 @@ $(call inherit-product-if-exists, hardware/x86power/x86power.mk)
 
 # Ax86 Logger (rolling logcat under /data/misc/logs; capture on by default).
 $(call inherit-product, $(LOCAL_PATH)/Ax86Logger/Ax86Logger.mk)
+
+# Celadon Intel Codec2 beside ffmpeg (runtime-gated to i915/xe in init_hal_media).
+$(call inherit-product-if-exists, $(LOCAL_PATH)/media/intel-c2/intel_c2.mk)

@@ -81,6 +81,31 @@ Only the three quirks included above are recognized at this point:
     <Settings>
         <Setting name="max-video-encoder-input-buffers" value="12" />
     </Settings>
+    <!-- Default: Celadon Intel Codec2 before ffmpeg (c2.intel.* preferred when
+         the Intel store is up). For ffmpeg-first at boot, pass PREFER_FFMPEG=1
+         on the kernel cmdline (init bind-mounts media_codecs_prefer_ffmpeg.xml).
+         Include order alone does not rank C2: Intel traits default to rank 0.
+         Explicit ranks below (lower = preferred). -->
+    <Include href="media_codecs_intel_c2_video.xml" />
     <Include href="media_codecs_ffmpeg_c2.xml" />
     <Include href="media_codecs_c2.xml" />
+    <Decoders>
+        <MediaCodec name="c2.intel.avc.decoder" type="video/avc" update="true" rank="256" />
+        <MediaCodec name="c2.intel.hevc.decoder" type="video/hevc" update="true" rank="256" />
+        <MediaCodec name="c2.intel.vp9.decoder" type="video/x-vnd.on2.vp9" update="true" rank="256" />
+        <MediaCodec name="c2.intel.mp2.decoder" type="video/mpeg2" update="true" rank="256" />
+        <MediaCodec name="c2.intel.av1.decoder" type="video/av01" update="true" rank="256" />
+        <MediaCodec name="c2.ffmpeg.h264.decoder" type="video/avc" update="true" rank="272" />
+        <MediaCodec name="c2.ffmpeg.hevc.decoder" type="video/hevc" update="true" rank="272" />
+        <MediaCodec name="c2.ffmpeg.vp9.decoder" type="video/x-vnd.on2.vp9" update="true" rank="272" />
+        <MediaCodec name="c2.ffmpeg.vp8.decoder" type="video/x-vnd.on2.vp8" update="true" rank="272" />
+        <MediaCodec name="c2.ffmpeg.av1.decoder" type="video/av01" update="true" rank="272" />
+        <MediaCodec name="c2.ffmpeg.mpeg2.decoder" type="video/mpeg2" update="true" rank="272" />
+    </Decoders>
+    <Encoders>
+        <MediaCodec name="c2.intel.avc.encoder" type="video/avc" update="true" rank="256" />
+        <MediaCodec name="c2.intel.hevc.encoder" type="video/hevc" update="true" rank="256" />
+        <MediaCodec name="c2.intel.vp9.encoder" type="video/x-vnd.on2.vp9" update="true" rank="256" />
+        <MediaCodec name="c2.ffmpeg.avc.encoder" type="video/avc" update="true" rank="272" />
+    </Encoders>
 </MediaCodecs>
